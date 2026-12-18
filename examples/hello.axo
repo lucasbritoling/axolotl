@@ -1,0 +1,6 @@
+extern fn print_line (msg : String) (w : World) : World = "axolotl_print"
+
+fn main (w : World) : World = do {
+  let w1 = print_line "Hello, World!" w;
+  w1
+}

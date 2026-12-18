@@ -1,0 +1,90 @@
+module Iniciante.DoZero
+
+-- ============================================================
+-- LIÇÃO 1: Valores e constantes básicas
+-- ============================================================
+
+-- Um texto (String)
+fn mensagem : String = "Ola, mundo! Bem-vindo ao Axolotl."
+
+-- Um valor lógico (Bool): True ou False
+fn esta_ligado : Bool = True
+
+-- Um número natural (Nat): 0, 1, 2, 3...
+fn idade : Nat = 25
+
+
+-- ============================================================
+-- LIÇÃO 2: Funções simples
+-- ============================================================
+
+-- Recebe um Bool e devolve o oposto (negação lógica)
+fn inverter (b : Bool) : Bool =
+  if b then False else True
+
+fn teste_inverter : Bool = inverter True
+
+
+-- ============================================================
+-- LIÇÃO 3: Tomando decisões com `if / then / else`
+-- ============================================================
+
+-- Escolhe entre dois números conforme uma condição booleana
+fn escolher_numero (condicao : Bool) (se_sim : Nat) (se_nao : Nat) : Nat =
+  if condicao then se_sim else se_nao
+
+fn pontuacao_final : Nat = escolher_numero True 100 10
+
+
+-- ============================================================
+-- LIÇÃO 4: Guardando resultados intermediários com `let`
+-- ============================================================
+
+fn fluxo_com_variaveis : Bool =
+  let ligado = True;
+  let desligado = inverter ligado;
+  inverter desligado
+
+
+-- ============================================================
+-- LIÇÃO 5: Lendo números com `match` (pattern matching)
+-- ============================================================
+
+-- Verifica se um número é zero
+fn eh_zero (n : Nat) : Bool = match n with {
+  | 0 => True;
+  | succ _ => False
+}
+
+-- Tira 1 de um número (antecessor; para 0 continua 0)
+fn anterior (n : Nat) : Nat = match n with {
+  | 0 => 0;
+  | succ p => p
+}
+
+fn teste_eh_zero : Bool = eh_zero 0
+fn teste_anterior : Nat = anterior 5
+
+
+-- ============================================================
+-- LIÇÃO 6: Agrupando dois valores em um par (tupla)
+-- ============================================================
+
+fn coordenadas : Nat * Nat = (10, 20)
+
+
+-- ============================================================
+-- LIÇÃO 7: Funções que recebem outras funções
+-- ============================================================
+
+fn aplicar_duas_vezes (f : Bool -> Bool) (x : Bool) : Bool =
+  f (f x)
+
+fn teste_alta_ordem : Bool = aplicar_duas_vezes inverter True
+
+
+-- ============================================================
+-- LIÇÃO 8: Uma prova simples (garantia verificada pelo compilador)
+-- ============================================================
+
+proof dois_igual_a_dois : 2 === 2 = refl

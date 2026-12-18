@@ -1,0 +1,24 @@
+[package]
+name = "axolotl"
+version = "0.1.0"
+edition = "2024"
+authors = ["Lucas Brito Ling"]
+description = "An experimental dependently-typed language with Quantitative Type Theory (QTT), WebAssembly sandboxing, and content-addressed Merkle P2P distribution"
+license = "AGPL-3.0-only"
+repository = "https://github.com/lucasbritoling/axolotl"
+readme = "README.md"
+keywords = ["dependent-types", "qtt", "webassembly", "content-addressed", "choreography"]
+categories = ["compilers", "wasm"]
+
+
+[dependencies]
+blake3 = "1.8.7"
+iroh = "1.5.0"
+iroh-blobs = "0.105.0"
+redb = "5.0.0"
+tokio = { version = "1.54.1", features = ["full"] }
+wasm-encoder = "0.263.0"
+wasmi = "2.0.3"
+
+[dev-dependencies]
+proptest = "1.12.0"

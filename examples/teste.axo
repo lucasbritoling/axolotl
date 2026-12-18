@@ -1,0 +1,7 @@
+fn roundtrip : U8 = do {
+  let b0 = bytes_new 4;
+  let b1 = bytes_set_u8 b0 2 77;
+  let (v, b2) = bytes_get_u8 b1 2;
+  bytes_drop b2;
+  v
+}

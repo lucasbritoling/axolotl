@@ -1,0 +1,242 @@
+(* ========================================================================== *)
+(* Gramática Formal (Padrão ISO/IEC 14977 EBNF)                               *)
+(* ========================================================================== *)
+
+(* === 1. Programa, Módulos e Hashes CAS === *)
+Program        = [ ModuleDecl ], { ImportDecl }, { TopDecl } ;
+ModuleDecl     = 'module', QualIdent, [ SEP ] ;
+ImportDecl     = 'import', ( QualIdent | HashRef ), [ 'as', Ident ], [ '(', IdentList, ')' ], [ SEP ] ;
+
+HashRef        = '#', BASE32HEX, [ '.', UINT ], [ '#', UINT ]
+               | '##', Ident ;
+
+TopDecl        = [ Visibility ], ( DataDecl
+                                 | RecordDecl
+                                 | MutualDecl
+                                 | ClassDecl
+                                 | InstanceDecl
+                                 | RoleDecl
+                                 | FnDecl
+                                 | ProofDecl
+                                 | ChoreoDecl
+                                 | ExternDecl ) ;
+
+Visibility     = 'pub' | 'private' ;
+
+(* === 2. GADTs, Records e Blocos Mútuos === *)
+DataDecl       = 'data', Ident, { TypeParam }, [ ':', Expr ], 'where', CtorBlock ;
+CtorDecl       = '|', Ident, ':', Expr ;
+
+RecordDecl     = [ 'no_eta' ], 'record', Ident, { TypeParam }, [ ':', Expr ], 'where', FieldBlock ;
+FieldDecl      = [ MultSigil ], Ident, ':', Expr ;
+
+MutualDecl     = 'mutual', MutualBlock ;
+MutualItem     = DataDecl | RecordDecl | FnDecl ;
+
+(* === 3. Typeclasses e Instâncias === *)
+ClassDecl      = 'class', Ident, { TypeParam }, [ 'where', MethodBlock ] ;
+MethodSig      = Ident, ':', Expr ;
+
+InstanceDecl   = 'instance', [ Ident, ':' ], QualIdent, { AtomExpr }, 'where', InstanceBlock ;
+InstanceItem   = Ident, { Pattern }, '=', Expr
+               | Ident, 'do', DoBlock ;
+
+(* === 4. Papéis Coreográficos e FFI === *)
+RoleDecl       = 'role', Ident, { ',', Ident }, [ SEP ] ;
+ExternDecl     = 'extern', 'fn', Ident, { Binder }, ':', Expr, '=', STRING, [ SEP ] ;
+
+(* === 5. Funções === *)
+FnDecl         = 'fn', Ident, { Binder }, ':', Expr, ( '=', Expr, [ SEP ]
+                                                     | 'where', FnClauseBlock ) ;
+FnClause       = '|', Pattern, { ',', Pattern }, [ 'rewrite', '[', RewriteList, ']' ], '=>', Expr ;
+
+(* === Provas ===*)
+ProofDecl      = 'proof', Ident, { Binder }, ':', Expr, ( '=', Expr, [ SEP ]
+                                                        | 'where', FnClauseBlock ) ;
+
+
+(* === 6. Multiplicidades, Binders e Tipos === *)
+MultSigil      = '~' | '!' ;
+Binder    = '(', ')'
+          | '(', [ MultSigil ], Ident, { [ MultSigil ], Ident }, ':', Expr, ')'
+          | '{', [ MultSigil ], Ident, { [ MultSigil ], Ident }, [ ':', Expr ], '}'
+          | '{{', [ [ MultSigil ], Ident, ':' ], Expr, '}}'
+          | [ MultSigil ], Ident ;
+
+TypeParam = '(', [ MultSigil ], Ident, { [ MultSigil ], Ident }, ':', Expr, ')'
+          | '{', [ MultSigil ], Ident, { [ MultSigil ], Ident }, [ ':', Expr ], '}'
+          | '{{', [ [ MultSigil ], Ident, ':' ], Expr, '}}' ;
+
+
+(* === 7. Expressões, Operadores e Localização === *)
+Expr           = PiExpr | SigmaExpr | LamExpr | LetExpr | MatchExpr
+
+               | IfExpr | DoExpr | CalcExpr | RewriteExpr | ChoreoExpr | BinExpr ;
+
+PiExpr         = PiDomain, ( '->' | '!->' ), Expr
+               | '!->', Expr ;
+PiDomain       = '(', ')'
+               | '(', [ MultSigil ], Ident, { [ MultSigil ], Ident }, ':', Expr, ')'
+               | '{', [ MultSigil ], Ident, { [ MultSigil ], Ident }, [ ':', Expr ], '}'
+               | '{{', [ [ MultSigil ], Ident, ':' ], Expr, '}}'
+               | [ MultSigil ], SigmaExpr ;
+
+SigmaExpr      = '(', [ MultSigil ], Ident, ':', Expr, ')', '*', Expr
+               | [ MultSigil ], BinExpr, '*', SigmaExpr
+               | BinExpr ;
+
+LamExpr        = '\\', Pattern, { Pattern }, '=>', Expr ;
+LetExpr        = 'let', [ MultSigil ], Pattern, [ ':', Expr ], '=', Expr, ( 'in', Expr | ';', Expr ) ;
+
+MatchExpr      = 'match', Expr, 'with', MatchBlock ;
+MatchClause    = '|', Pattern, [ 'rewrite', '[', RewriteList, ']' ], '=>', Expr ;
+
+IfExpr         = 'if', Expr, 'then', Expr, 'else', Expr ;
+
+(* Hierarquia de precedência padrão (menor -> maior) e comparação não-encadeável *)
+BinExpr        = OrExpr ;
+OrExpr         = AndExpr, { 'or', AndExpr } ;
+AndExpr        = CmpExpr, { 'and', CmpExpr } ;
+CmpExpr        = BitOrExpr, [ ( '===' | '==' | '!=' | '<' | '<=' | '>' | '>=' ), BitOrExpr ] ;
+BitOrExpr      = BitXorExpr, { '|', BitXorExpr } ;
+BitXorExpr     = BitAndExpr, { '^', BitAndExpr } ;
+BitAndExpr     = ShiftExpr, { '&', ShiftExpr } ;
+ShiftExpr      = AddExpr, { ( '<<' | '>>' ), AddExpr } ;
+AddExpr        = MulExpr, { ( '+' | '-' | '++' ), MulExpr } ;
+MulExpr        = UnaryExpr, { ( '*' | '/' | '%' ), UnaryExpr } ;
+UnaryExpr      = ( 'not' | '-' ), UnaryExpr
+               | AtExpr ;
+
+
+
+AtExpr         = AppExpr, [ '@', Ident ] ;
+AppExpr        = PostfixExpr, { AppArg } ;
+AppArg = '{', [ MultSigil ], Ident, '=', Expr, '}'
+       | '{', Expr, '}'
+       | PostfixExpr ;
+
+PostfixExpr    = AtomExpr, { '.', Ident | '?' } ;
+
+AtomExpr       = QualIdent
+               | HashRef
+               | Literal
+               | '%World'
+               | 'refl'
+               | '_'                                           (* Metavariável / inferido *)
+
+               | 'Type', [ UINT | Ident ]
+               | '?', [ Ident ]                                (* Typed Hole *)
+               | '(', [ Expr, { ',', Expr } ], ')'             (* inclui () como UnitVal *)
+               | '[', [ Expr, { ',', Expr } ], ']'
+
+               | '{|', Expr, 'with', FieldAssign, { ',', FieldAssign }, '|}'
+               | [ QualIdent ], '{|', [ FieldAssign, { ',', FieldAssign } ], '|}' ;
+
+
+
+FieldAssign    = Ident, ':=', Expr ;
+
+(* === 8. Provas Equacionais (calc / rewrite) === *)
+CalcExpr       = 'calc', Expr, CalcBlock ;
+CalcStep = '===', Expr, 'by', ( 'rewrite', '[', RewriteList, ']', [ ';', Expr ]
+                              | 'refl'
+                              | Expr ) ;
+
+RewriteExpr    = 'rewrite', '[', RewriteList, ']', 'in', Expr ;
+RewriteList    = RewriteItem, { ',', RewriteItem } ;
+RewriteItem    = [ '<-' ], Expr ;
+
+(* === 9. Blocos de Efeito Linear (do) === *)
+DoExpr         = 'do', DoBlock ;
+DoStmt         = 'let', 'mut', [ MultSigil ], Ident, [ ':', Expr ], '=', Expr
+               | 'let', [ MultSigil ], Pattern, [ ':', Expr ], '<-', Expr
+               | 'let', [ MultSigil ], Pattern, [ ':', Expr ], '=', Expr
+               | Ident, ':=', Expr
+               | 'while', Expr, 'do', DoBlock
+               | 'loop', 'do', DoBlock
+               | 'break'
+               | 'continue'
+               | 'return', Expr
+               | 'if', Expr, 'then', [ 'do' ], DoBlock, [ 'else', [ 'do' ], DoBlock ]
+               | 'match', Expr, 'with', DoMatchBlock
+               | Expr ;
+DoBranchBody   = DoBlock | DoStmt ;
+DoMatchClause  = '|', Pattern, '=>', DoBranchBody ;
+
+(* === 10. Construções Coreográficas === *)
+ChoreoExpr     = 'at', Ident, 'do', DoBlock
+               | Ident, '~>', Ident, PostfixExpr
+               | 'choice', Ident, 'on', Expr, 'with', ChoiceBlock
+               | 'select', Ident, '~>', '[', Ident, { ',', Ident }, ']', PostfixExpr ;
+ChoiceClause   = '|', Pattern, '=>', DoBranchBody ;
+
+ChoreoDecl     = 'choreo', Ident, { Binder }, ':', Expr, '=', DoExpr, [ SEP ] ;
+
+
+(* === 11. Padrões (Pattern Matching Dependente) === *)
+Pattern        = 'impossible'                                  (* Padrão absurdo para Empty *)
+               | 'refl'
+               | '_'                                           (* Wildcard *)
+               | '.', AtomExpr                                 (* Padrão forçado *)
+               | '{', [ MultSigil ], Ident, [ '=', Pattern ], '}'
+               | [ MultSigil ], Ident, [ '@', Pattern ]
+               | QualIdent, { Pattern }
+               | '(', [ Pattern, { ',', Pattern } ], ')'       (* () = Unit, (a, b) = Par *)
+               | '[', [ Pattern, { ',', Pattern } ], ']'
+
+               | QualIdent, '{|', [ PatField, { ',', PatField } ], '|}'
+               | Literal ;
+
+
+PatField       = Ident, ':=', Pattern ;
+
+(* === 12. Expansão dos Blocos Híbridos (Sem Macros) === *)
+CtorBlock      = INDENT, CtorDecl, { SEP, CtorDecl }, DEDENT
+               | '{', CtorDecl, { ';', CtorDecl }, '}' ;
+
+FieldBlock     = INDENT, FieldDecl, { SEP, FieldDecl }, DEDENT
+               | '{', FieldDecl, { ';', FieldDecl }, '}' ;
+
+MutualBlock    = INDENT, MutualItem, { SEP, MutualItem }, DEDENT
+               | '{', MutualItem, { ';', MutualItem }, '}' ;
+
+MethodBlock    = INDENT, MethodSig, { SEP, MethodSig }, DEDENT
+               | '{', MethodSig, { ';', MethodSig }, '}' ;
+
+InstanceBlock  = INDENT, InstanceItem, { SEP, InstanceItem }, DEDENT
+               | '{', InstanceItem, { ';', InstanceItem }, '}' ;
+
+FnClauseBlock  = INDENT, FnClause, { SEP, FnClause }, DEDENT
+               | '{', FnClause, { ';', FnClause }, '}' ;
+
+MatchBlock     = INDENT, MatchClause, { SEP, MatchClause }, DEDENT
+               | '{', MatchClause, { ';', MatchClause }, '}' ;
+
+CalcBlock      = INDENT, CalcStep, { SEP, CalcStep }, DEDENT
+               | '{', CalcStep, { ';', CalcStep }, '}' ;
+
+DoBlock        = INDENT, DoStmt, { SEP, DoStmt }, DEDENT
+               | '{', DoStmt, { ';', DoStmt }, '}' ;
+
+DoMatchBlock   = INDENT, DoMatchClause, { SEP, DoMatchClause }, DEDENT
+               | '{', DoMatchClause, { ';', DoMatchClause }, '}' ;
+
+ChoiceBlock    = INDENT, ChoiceClause, { SEP, ChoiceClause }, DEDENT
+               | '{', ChoiceClause, { ';', ChoiceClause }, '}' ;
+
+(* === 13. Auxiliares e Terminais Léxicos (Placeholders) === *)
+QualIdent      = Ident, { '.', Ident } ;
+IdentList      = Ident, { ',', Ident } ;
+Literal        = UINT | INT | FLOAT | STRING | CHAR | 'True' | 'False' ;
+
+(* Nota: Os tokens abaixo devem ser definidos no nível do Lexer *)
+Ident          = ? identificador válido da linguagem ? ;
+UINT           = ? inteiro sem sinal ? ;
+INT            = ? inteiro com sinal ? ;
+FLOAT          = ? número de ponto flutuante ? ;
+STRING         = ? literal de texto ? ;
+CHAR           = ? literal de caractere ? ;
+BASE32HEX      = ? hash em base32hex ? ;
+INDENT         = ? token de aumento de indentação ? ;
+DEDENT         = ? token de redução de indentação ? ;
+SEP            = ? separador de instrução ou quebra de linha ? ;

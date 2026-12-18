@@ -1,0 +1,36 @@
+module Tour.Axolotl
+
+-- 1. Tipos indutivos
+data Nat : Type where {
+  | zero : Nat;
+  | succ : Nat -> Nat
+}
+
+-- 2. Polimorfismo dependente com argumento implícito {A} e linearidade (!x)
+fn id_linear {A : Type} (!x : A) : A = x
+
+-- 3. Pattern matching computacional sobre Nat
+fn is_zero (n : Nat) : Bool = match n with {
+  | 0 => True;
+  | succ p => False
+}
+
+fn check_three : Bool = is_zero 3
+
+-- 4. Provas formais apagadas em tempo de execução (Multiplicity::Zero)
+proof refl_four : 4 === 4 = refl
+
+proof calc_identity : 7 === 7 = calc 7 {
+  == 7 by refl;
+  == 7 by refl
+}
+
+-- 5. Efeitos e FFI via capability policy (`axolotl_print`)
+extern fn axolotl_print (msg : String) : !-> Unit = "axolotl_print"
+
+fn saudacao : String = "Ola do Axolotl: QTT + CAS + Wasm!"
+
+fn main : !-> Unit =
+  \!w => axolotl_print "Executando Axolotl no sandbox WebAssembly!" w
+
+

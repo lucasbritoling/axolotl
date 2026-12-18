@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use or reference Axolotl in your research or software, please cite it as below."
+title: "Axolotl: An Experimental Language for Verified Distributed Protocols and Sandboxed Plugins"
+authors:
+  - family-names: "Brito Ling"
+    given-names: "Lucas"
+repository-code: "https://github.com/lucasbritoling/axolotl"
+license: AGPL-3.0-only
+version: 0.1.0
+date-released: 2026-12-18
